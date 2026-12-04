@@ -44,7 +44,7 @@ cls()
 pause()
 {
     printf "\n"
-    read -r -p 'Press any key to continue...' key
+    read -r -p 'Press any key to continue...'
     $current_menu
 }
 
@@ -380,13 +380,13 @@ check_linux_and_java_versions(){
         ;;
         24.04)
             case "${jdk_version}" in
-                jdk21) PACKAGES=("${PACKAGES_2204[@]}" "${JDK_21[@]}") ;;
+                jdk21) PACKAGES=("${PACKAGES_2404[@]}" "${JDK_21[@]}") ;;
                 *) log_e "JDK version is not supported $jdk_version"; pause ;;
             esac
         ;;
         25.04)
             case "${jdk_version}" in
-                jdk21) PACKAGES=("${PACKAGES_2204[@]}" "${JDK_21[@]}") ;;
+                jdk21) PACKAGES=("${PACKAGES_2504[@]}" "${JDK_21[@]}") ;;
                 *) log_e "JDK version is not supported $jdk_version"; pause ;;
             esac
         ;;
@@ -470,7 +470,7 @@ auto_install_rpro()
     PACKAGES=("${PACKAGES_DEFAULT[@]}")
     install_pkg
     
-    RED5ARCHIVE=$(ls $TEMP_FOLDER/red5pro*.zip | xargs -n 1 basename);
+    RED5ARCHIVE=$(find "$TEMP_FOLDER" -maxdepth 1 -name 'red5pro*.zip' -printf '%f\n');
     RED5ARCHIVE_PATH=$TEMP_FOLDER/$RED5ARCHIVE
     
     if [ -f $RED5ARCHIVE_PATH ] ; then
@@ -550,7 +550,7 @@ download_latest()
                 read -r -p " -- Retry? [y/N] " try_login_response
                 case $try_login_response in
                     [yY][eE][sS]|[yY]) download_latest ;;
-                    *) latest_rpro_download_success=0 ;;
+                    *) ;;
                 esac
             fi
         fi
@@ -586,7 +586,7 @@ download_from_local()
     
     log_i "Attempting to copy Red5 Pro archive file to $TEMP_FOLDER"
     if [ -f $RED5PRO_DOWNLOAD_PATH ] ; then
-        cp -r $RED5PRO_DOWNLOAD_PATH $rpro_zip
+        cp $RED5PRO_DOWNLOAD_PATH $rpro_zip
     else
         log_e "Path to Red5 Pro archive is not correct: $RED5PRO_DOWNLOAD_PATH"
         pause
@@ -612,7 +612,7 @@ install_rpro_zip()
     
     if ! unzip $TEMP_FOLDER/$RED5ARCHIVE -d $TEMP_FOLDER/; then
         log_e "Failed to extract zip. Possible invalid archive"
-        rm -r $TEMP_FOLDER/*
+        rm -r "${TEMP_FOLDER:?}"/*
         pause;
     fi
     
@@ -948,7 +948,8 @@ stop_red5pro_service(){
 
 test_set_mem(){
     
-    local phymem=$(free -m|awk '/^Mem:/{print $2}') # Value in Mb
+    local phymem
+    phymem=$(free -m|awk '/^Mem:/{print $2}') # Value in Mb
     local mem=$((phymem/1024)); # Value in Gb
     
     if [[ "$mem" -le 2 ]]; then
@@ -979,7 +980,7 @@ rpro_ssl_installer_main(){
     read SSL_MAIL
     
     # Simple domain name validation
-    if [ -z "$rpro_ssl_reg_domain" -a "$rpro_ssl_reg_domain" == " " ]; then
+    if [ -z "${SSL_DOMAIN// /}" ]; then
         log_e "Invalid 'Domain' string!"
         rpro_ssl_form_valid=0
     fi
@@ -1048,7 +1049,7 @@ ssl_cert_passphrase_form()
     read -s rpro_ssl_cert_passphrase_copy
     
     # simple validate password
-    if [ -n "$rpro_ssl_cert_passphrase" -a "$rpro_ssl_cert_passphrase" != " " ]; then
+    if [ -n "$rpro_ssl_cert_passphrase" ] && [ "$rpro_ssl_cert_passphrase" != " " ]; then
         
         if [ "$rpro_ssl_cert_passphrase" == "$rpro_ssl_cert_passphrase_copy" ]; then
             
@@ -1279,7 +1280,8 @@ isValidArchive(){
     else
         local extension="${RED5ARCHIVE##*.}"
         
-        local filesize=$(stat -c%s "$RED5ARCHIVE_PATH")
+        local filesize
+        filesize=$(stat -c%s "$RED5ARCHIVE_PATH")
         
         if [ "$filesize" -lt 30000 ]; then
             log_w "Invalid archive file size detected for $RED5ARCHIVE_PATH. Probable corrupt file!"
@@ -1299,7 +1301,7 @@ preparation(){
     RPRO_BACKUP_HOME="$USER_HOME/red5pro_backups"
     
     if [ -d $RED5_HOME ]; then
-        rm -r $TEMP_FOLDER/*
+        rm -r "${TEMP_FOLDER:?}"/*
     else
         mkdir $TEMP_FOLDER
     fi
